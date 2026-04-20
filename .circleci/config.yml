@@ -1,0 +1,48 @@
+version: 2.1
+
+parameters:
+  deploy_env:
+    type: string
+    default: "production"
+  app_version:
+    type: string
+    default: "1.0.0"
+
+jobs:
+  build:
+    docker:
+      - image: cimg/base:stable
+    steps:
+      - checkout
+      - run:
+          name: Build
+          command: |
+            echo "Building version << pipeline.parameters.app_version >>..."
+            mkdir -p artifacts
+            echo "version=<< pipeline.parameters.app_version >>" > artifacts/version.txt
+      - store_artifacts:
+          path: artifacts
+          destination: build-artifacts
+
+  deploy:
+    docker:
+      - image: cimg/base:stable
+    steps:
+      - checkout
+      - run:
+          name: Deploy
+          command: |
+            echo "Deploying version << pipeline.parameters.app_version >> to << pipeline.parameters.deploy_env >>..."
+            mkdir -p deploy-logs
+            echo "Deployed version=<< pipeline.parameters.app_version >>" > deploy-logs/deploy.txt
+      - store_artifacts:
+          path: deploy-logs
+          destination: deploy-artifacts
+
+workflows:
+  build-deploy:
+    jobs:
+      - build
+      - deploy:
+          requires:
+            - build
